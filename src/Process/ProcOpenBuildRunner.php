@@ -6,6 +6,7 @@ namespace Valgorithms\Rigmesh\Build\Process;
 
 use InvalidArgumentException;
 use RuntimeException;
+use Valgorithms\Rigmesh\Protocol\Privacy\PrivacySanitizer;
 
 /**
  * Cross-OS shell-free build process runner using temp stdout/stderr files
@@ -35,23 +36,38 @@ final class ProcOpenBuildRunner implements BuildProcessRunnerInterface
 
         try {
             $pipes = [];
-            $proc = @proc_open(
-                $argv,
-                [
-                    0 => ['pipe', 'r'],
-                    1 => ['file', $outFile, 'wb'],
-                    2 => ['file', $errFile, 'wb'],
-                ],
-                $pipes,
-                $cwd,
-                $mergedEnv,
-                ['bypass_shell' => true],
-            );
+            $spawnError = null;
+            set_error_handler(static function (int $errno, string $errstr) use (&$spawnError): bool {
+                $spawnError = $errstr;
+
+                return true;
+            });
+            try {
+                $proc = proc_open(
+                    $argv,
+                    [
+                        0 => ['pipe', 'r'],
+                        1 => ['file', $outFile, 'wb'],
+                        2 => ['file', $errFile, 'wb'],
+                    ],
+                    $pipes,
+                    $cwd,
+                    $mergedEnv,
+                    ['bypass_shell' => true],
+                );
+            } finally {
+                restore_error_handler();
+            }
             if (!is_resource($proc)) {
+                $stderr = 'Failed to execute build command: ' . basename($argv[0]);
+                if (is_string($spawnError) && trim($spawnError) !== '') {
+                    $stderr .= ' (' . PrivacySanitizer::sanitizeString(trim($spawnError)) . ')';
+                }
+
                 return [
                     'exit_code' => -1,
                     'stdout' => '',
-                    'stderr' => 'Failed to execute build command: ' . basename($argv[0]),
+                    'stderr' => $stderr,
                 ];
             }
             if (isset($pipes[0]) && is_resource($pipes[0])) {

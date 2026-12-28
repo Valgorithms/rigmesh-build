@@ -11,6 +11,7 @@ use Valgorithms\Rigmesh\Build\Builder\HermeticBuilder;
 use Valgorithms\Rigmesh\Build\Cache\BuildArtifactCache;
 use Valgorithms\Rigmesh\Build\Policy\BuildPolicy;
 use Valgorithms\Rigmesh\Build\Process\BuildProcessRunnerInterface;
+use Valgorithms\Rigmesh\Build\Process\ProcOpenBuildRunner;
 
 final class HermeticBuilderTest extends TestCase
 {
@@ -119,6 +120,24 @@ final class HermeticBuilderTest extends TestCase
             self::assertStringNotContainsString('192.168.1.42', $e->getMessage());
             self::assertStringContainsString('[REDACTED_IP]', $e->getMessage());
         }
+    }
+
+    public function testProcOpenBuildRunnerReportsSanitizedSpawnError(): void
+    {
+        $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rigmesh-bld-spawn-' . bin2hex(random_bytes(5));
+        mkdir($root, 0700, true);
+        $this->tempDirs[] = $root;
+
+        $runner = new ProcOpenBuildRunner();
+        $missingBin = PHP_OS_FAMILY === 'Windows'
+            ? 'C:\\Users\\alice\\nonexistent-rigmesh-dir\\missing-tool.exe'
+            : '/home/alice/nonexistent-rigmesh-dir/missing-tool';
+        $res = $runner->run([$missingBin], $root);
+
+        self::assertSame(-1, $res['exit_code']);
+        self::assertStringContainsString('Failed to execute build command: ' . basename($missingBin), $res['stderr']);
+        self::assertStringNotContainsString('alice', $res['stderr']);
+        self::assertMatchesRegularExpression('/\(.+\)/', $res['stderr']);
     }
 
     private static function rmDirRecursive(string $dir): void
