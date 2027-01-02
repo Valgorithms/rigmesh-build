@@ -13,6 +13,8 @@ OS-agnostic content-addressed hermetic build runner, SHA-256 artifact cache (`SH
   - `CmakeToolchainAdapter` (`cmake`)
   - `GodotExportAdapter` (`godot`)
   - `ByondDreamMakerAdapter` (`byond`)
+  - `ComposerPhpUnitAdapter` (`composer-phpunit`)
+  - `GradleAndroidAdapter` (`gradle-android`)
 - **`Job\BuildJobRunner`**: `rigmesh-jobs` runner executing:
   - `build.key`
   - `build.run`
