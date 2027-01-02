@@ -10,8 +10,10 @@ use RuntimeException;
 use Throwable;
 use Valgorithms\Rigmesh\Build\Builder\Adapter\ByondDreamMakerAdapter;
 use Valgorithms\Rigmesh\Build\Builder\Adapter\CmakeToolchainAdapter;
+use Valgorithms\Rigmesh\Build\Builder\Adapter\ComposerPhpUnitAdapter;
 use Valgorithms\Rigmesh\Build\Builder\Adapter\GenericCommandAdapter;
 use Valgorithms\Rigmesh\Build\Builder\Adapter\GodotExportAdapter;
+use Valgorithms\Rigmesh\Build\Builder\Adapter\GradleAndroidAdapter;
 use Valgorithms\Rigmesh\Build\Builder\BuildToolchainAdapterInterface;
 use Valgorithms\Rigmesh\Build\Builder\HermeticBuilder;
 use Valgorithms\Rigmesh\Build\Cache\BuildArtifactCache;
@@ -54,6 +56,8 @@ final class BuildJobRunner implements JobRunnerInterface
             new CmakeToolchainAdapter(),
             new GodotExportAdapter(),
             new ByondDreamMakerAdapter(),
+            new ComposerPhpUnitAdapter(),
+            new GradleAndroidAdapter(),
         ];
         foreach ($list as $adapter) {
             $this->adapters[$adapter->id()] = $adapter;
